@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wave Lab Notebook</title>
+
+<style>
+body { font-family:Arial; margin:0; background:#f4f4f4; }
+
+header {
+    background:#8C1D40;
+    color:white;
+    text-align:center;
+    padding:15px;
+    font-size:20px;
+}
+
+.section {
+    padding:15px;
+}
+
+.card {
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:15px;
+    box-shadow:0 3px 8px rgba(0,0,0,0.1);
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+th {
+    background:black;
+    color:white;
+    padding:8px;
+}
+
+td {
+    border:1px solid #ccc;
+    padding:6px;
+}
+
+input {
+    width:100%;
+    border:none;
+    padding:5px;
+}
+
+button {
+    margin-top:10px;
+    padding:10px;
+    width:100%;
+    background:#8C1D40;
+    color:white;
+    border:none;
+    border-radius:8px;
+}
+
+.result { margin-top:10px; font-weight:bold; }
+
+.factor {
+    background:#eee;
+    padding:5px;
+    margin:3px;
+    border-radius:5px;
+    display:inline-block;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>Wave Lab Notebook</header>
+
+<div class="section">
+
+<!-- WATER -->
+<div class="card">
+<h3>Water</h3>
+
+<table id="waterTable">
+<tr>
+<th>Time for 5 cycles (s)</th>
+<th>Frequency</th>
+<th>Wavelength (m)</th>
+<th>Time for 5cm (s)</th>
+<th>Speed</th>
+</tr>
+
+<tr>
+<td><input></td>
+<td></td>
+<td><input></td>
+<td><input></td>
+<td></td>
+</tr>
+</table>
+
+<button onclick="calcWater()">Calculate Row</button>
+
+<div class="result" id="waterFeedback"></div>
+
+</div>
+
+<!-- SOUND -->
+<div class="card">
+<h3>Sound</h3>
+
+<table id="soundTable">
+<tr>
+<th>Time for 5 cycles (ms)</th>
+<th>Frequency</th>
+<th>Wavelength (m)</th>
+<th>Time for 5cm (ms)</th>
+<th>Speed</th>
+</tr>
+
+<tr>
+<td><input></td>
+<td></td>
+<td><input></td>
+<td><input></td>
+<td></td>
+</tr>
+</table>
+
+<button onclick="calcSound()">Calculate Row</button>
+<div class="result" id="soundFeedback"></div>
+
+</div>
+
+<!-- LIGHT -->
+<div class="card">
+<h3>Light</h3>
+
+<table id="lightTable">
+<tr>
+<th>Time for 5 cycles (fs)</th>
+<th>Frequency</th>
+<th>Wavelength (m)</th>
+<th>Time for 2500 nm (fs)</th>
+<th>Speed</th>
+</tr>
+
+<tr>
+<td><input></td>
+<td></td>
+<td><input></td>
+<td><input></td>
+<td></td>
+</tr>
+</table>
+
+<button onclick="calcLight()">Calculate Row</button>
+<div class="result" id="lightFeedback"></div>
+
+</div>
+
+<!-- TRIALS -->
+<div class="card">
+<h3>Trials + Uncertainty</h3>
+
+<button onclick="addTrial()">Add Trial</button>
+<button onclick="removeTrial()">Remove Last</button>
+
+<div id="trialList"></div>
+<div class="result" id="avg"></div>
+<div class="result" id="uncertainty"></div>
+
+</div>
+
+<!-- EXPORT -->
+<div class="card">
+<h3>Export Data</h3>
+<button onclick="exportData()">Copy Table Data</button>
+<div id="exportBox"></div>
+</div>
+
+</div>
+
+<script>
+
+let trials = [];
+
+function calcWater(){
+let row = document.querySelector("#waterTable tr:nth-child(2)");
+let t = parseFloat(row.cells[0].children[0].value);
+let wavelength = parseFloat(row.cells[2].children[0].value);
+let time = parseFloat(row.cells[3].children[0].value);
+
+if(!t || !wavelength || !time){
+waterFeedback.innerText="Fill all fields";
+return;
+}
+
+let freq = 5/t;
+let speed = 0.05/time;
+
+row.cells[1].innerText = freq.toFixed(3);
+row.cells[4].innerText = speed.toFixed(3);
+
+waterFeedback.innerText="✔ Calculated";
+}
+
+function calcSound(){
+let row = document.querySelector("#soundTable tr:nth-child(2)");
+let t = parseFloat(row.cells[0].children[0].value)/1000;
+let wavelength = parseFloat(row.cells[2].children[0].value);
+let time = parseFloat(row.cells[3].children[0].value)/1000;
+
+if(!t || !wavelength || !time){
+soundFeedback.innerText="⚠ Convert units correctly";
+return;
+}
+
+let freq = 5/t;
+let speed = 0.05/time;
+
+row.cells[1].innerText = freq.toFixed(1);
+row.cells[4].innerText = speed.toFixed(1);
+
+soundFeedback.innerText="✔ Units converted & calculated";
+}
+
+function calcLight(){
+let row = document.querySelector("#lightTable tr:nth-child(2)");
+let t = parseFloat(row.cells[0].children[0].value)*1e-15;
+let wavelength = parseFloat(row.cells[2].children[0].value);
+let time = parseFloat(row.cells[3].children[0].value)*1e-15;
+
+if(!t || !wavelength || !time){
+lightFeedback.innerText="⚠ Check fs → s conversion";
+return;
+}
+
+let freq = 5/t;
+let speed = (2500e-9)/time;
+
+row.cells[1].innerText = freq.toExponential(2);
+row.cells[4].innerText = speed.toExponential(2);
+
+lightFeedback.innerText="✔ Correct scientific notation";
+}
+
+// TRIALS
+function addTrial(){
+let speed = prompt("Enter speed (m/s)");
+if(!speed) return;
+
+trials.push(parseFloat(speed));
+renderTrials();
+}
+
+function removeTrial(){
+trials.pop();
+renderTrials();
+}
+
+function renderTrials(){
+trialList.innerHTML="";
+
+trials.forEach((t,i)=>{
+let div=document.createElement("div");
+div.className="factor";
+div.innerText=`Trial ${i+1}: ${t}`;
+trialList.appendChild(div);
+});
+
+let avg = trials.reduce((a,b)=>a+b,0)/trials.length;
+let max = Math.max(...trials);
+let min = Math.min(...trials);
+let unc = (max-min)/2;
+
+avgDiv = document.getElementById("avg");
+uncDiv = document.getElementById("uncertainty");
+
+avgDiv.innerText="Average: "+avg.toFixed(3);
+uncDiv.innerText="Uncertainty: ±"+unc.toFixed(3);
+}
+
+// EXPORT
+function exportData(){
+let text = document.body.innerText;
+navigator.clipboard.writeText(text);
+exportBox.innerText="Copied!";
+}
+
+</script>
+
+</body>
+</html>
